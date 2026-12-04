@@ -1,0 +1,351 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Timesheet Guard",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Home",
+        "operationId": "home__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit": {
+      "post": {
+        "summary": "Audit",
+        "operationId": "audit_audit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AuditRequest": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Entries"
+          },
+          "daily_threshold_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Daily Threshold Minutes",
+            "description": "Warn when unique working minutes on a date exceed this threshold.",
+            "default": 480
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "AuditRequest"
+      },
+      "AuditResult": {
+        "properties": {
+          "ready_for_review": {
+            "type": "boolean",
+            "title": "Ready For Review"
+          },
+          "submitted_minutes": {
+            "type": "integer",
+            "title": "Submitted Minutes"
+          },
+          "minutes_by_project": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Minutes By Project"
+          },
+          "minutes_by_day": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Minutes By Day"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/OverlapIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "unique_minutes": {
+            "type": "integer",
+            "title": "Unique Minutes"
+          },
+          "unique_minutes_by_project": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Unique Minutes By Project"
+          },
+          "unique_minutes_by_day": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Unique Minutes By Day"
+          },
+          "daily_threshold_minutes": {
+            "type": "integer",
+            "title": "Daily Threshold Minutes"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/DailyHoursWarning"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready_for_review",
+          "submitted_minutes",
+          "minutes_by_project",
+          "minutes_by_day",
+          "issues",
+          "unique_minutes",
+          "unique_minutes_by_project",
+          "unique_minutes_by_day",
+          "daily_threshold_minutes",
+          "warnings"
+        ],
+        "title": "AuditResult"
+      },
+      "DailyHoursWarning": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "daily_hours_exceeded",
+            "title": "Type",
+            "default": "daily_hours_exceeded"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "unique_minutes": {
+            "type": "integer",
+            "title": "Unique Minutes"
+          },
+          "threshold_minutes": {
+            "type": "integer",
+            "title": "Threshold Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "unique_minutes",
+          "threshold_minutes"
+        ],
+        "title": "DailyHoursWarning"
+      },
+      "Entry": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project"
+          },
+          "start": {
+            "type": "string",
+            "format": "time",
+            "title": "Start",
+            "description": "Local start time in HH:MM format",
+            "examples": [
+              "09:00"
+            ]
+          },
+          "end": {
+            "type": "string",
+            "format": "time",
+            "title": "End",
+            "description": "Local end time in HH:MM format",
+            "examples": [
+              "10:30"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "project",
+          "start",
+          "end"
+        ],
+        "title": "Entry"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "OverlapIssue": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "overlap",
+            "title": "Type",
+            "default": "overlap"
+          },
+          "entries": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Entries"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "day"
+        ],
+        "title": "OverlapIssue"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
